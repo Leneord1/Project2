@@ -2,6 +2,7 @@
 set -euo pipefail
 
 project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+export PATH="$project_root/.n8n/node-runtime/bin:$PATH"
 n8n_bin="$project_root/.n8n/node_modules/.bin/n8n"
 log_path="$project_root/linkedin_run_log.csv"
 

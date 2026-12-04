@@ -105,16 +105,19 @@ Copy `.env.example` to `.env`. Never commit `.env`. For grader demos without bil
 
 ## 5. Ubuntu VM Setup
 
-Use Ubuntu 24.04 LTS with Node.js 24 and npm already installed for your VM user. See the [n8n npm installation guide](https://docs.n8n.io/hosting/installation/npm/). Copy or clone the project to the VM, then run these commands from the project root.
+Use Ubuntu 24.04 LTS. Copy or clone the project to the VM, then run these commands from the project root as a user with sudo access.
 
 ```bash
-sudo apt update
-sudo apt install -y python3 python3-venv curl build-essential
-node --version
+bash scripts/install_ubuntu_prerequisites.sh
 bash scripts/setup_ubuntu.sh
+bash scripts/check_ubuntu_environment.sh
 ```
 
+The prerequisite installer uses apt for Python, venv support, curl, and build tools. It reuses Node.js 24 and npm if available. Otherwise, it downloads and verifies the official Node.js archive for AMD64 or ARM64 and installs Node.js and npm under `.n8n/node-runtime`.
+
 Setup installs Python dependencies in `microservice/.venv` and pins n8n to 2.48.7 in the project's `.n8n` directory. It creates `microservice/.env` if missing.
+
+The environment check verifies the required commands, Python dependencies, project-local n8n, a readable `microservice/.env`, and write access for the workflow CSV log. Run it as the same VM user that will start n8n.
 
 Start FastAPI in one VM terminal.
 
@@ -227,6 +230,21 @@ Body format: `{"error": {"code": "...", "message": "...", "details": [...]}}`.
 
 ## 8. Testing Procedure
 
+With the microservice and development dependencies installed and n8n on `PATH`, run the automated n8n tests from the project root.
+
+```bash
+python -m pytest -q tests/test_n8n_workflow.py
+```
+
+`npm test` runs both the microservice and n8n suites. Pytest skips the n8n suite if the CLI is missing. The tests create a temporary n8n instance, run the FastAPI app in mock mode over a loopback endpoint, and capture delivery requests locally. They require no Slack, LinkedIn, or OpenAI credentials.
+
+On Ubuntu, run both suites with the Python and n8n installed by the setup script.
+
+```bash
+bash scripts/check_ubuntu_environment.sh
+PATH="$PWD/.n8n/node-runtime/bin:$PWD/.n8n/node_modules/.bin:$PATH" microservice/.venv/bin/python -m pytest -q
+```
+
 ### 8.1 Microservice
 
 With FastAPI running in mock mode, open a third VM terminal in the project root. The smoke test records the actual curl status codes and response bodies from the VM.
@@ -234,7 +252,7 @@ With FastAPI running in mock mode, open a third VM terminal in the project root.
 ```bash
 set -o pipefail
 bash scripts/smoke_test_ubuntu.sh | tee docs/screenshots/ubuntu_curl_output.txt
-microservice/.venv/bin/python -m pytest -q
+microservice/.venv/bin/python -m pytest -q tests/test_microservice.py
 ```
 
 1. `GET /health` returns `ok` (includes `mock_llm` flag).
@@ -244,9 +262,15 @@ microservice/.venv/bin/python -m pytest -q
 5. Optional helper: `microservice/.venv/bin/python scripts/e2e_dry_run_sim.py` writes gate/log artifacts under `docs/screenshots/`.
 
 ### 8.2 Individual nodes
-Use **Execute Node** in order: Brand Config, AutoGen Microservice, Compose Final, Approval Gate, Slack Review. Inspect output after each.
+
+Automated tests run Brand Config, Compose Final, Approval Gate, and Format CSV Row in isolation. They check typed configuration, draft and hashtag formatting, approval at the confidence threshold, and CSV handling of quotes, commas, and newlines.
+
+For interactive inspection, use **Execute Node** in order: Brand Config, AutoGen Microservice, Compose Final, Approval Gate, Slack Review. Inspect output after each.
 
 ### 8.3 Full workflow
+
+Automated tests execute the exported workflow from the Manual Trigger through CSV logging. They cover a Slack dry run, low-confidence review, the LinkedIn route with a local delivery stub, and upstream failure with retries and a Slack alert. Each test checks delivery routing and the appended CSV row.
+
 Use **Execute Workflow** with the Manual Trigger to run locally. Publish the workflow in n8n to enable the weekday schedule when you are ready.
 
 1. Dry run: `dryRun` true. Expect Slack message and CSV row with route `slack_review`. Delivery failures appear in the status column.

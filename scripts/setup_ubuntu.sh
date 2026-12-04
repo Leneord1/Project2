@@ -2,6 +2,7 @@
 set -euo pipefail
 
 project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+export PATH="$project_root/.n8n/node-runtime/bin:$PATH"
 service_dir="$project_root/microservice"
 
 for command_name in python3 node npm; do
