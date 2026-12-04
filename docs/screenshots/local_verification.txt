@@ -1,0 +1,34 @@
+Local Windows verification, n8n 2.48.7
+23 tests passed across local runs.
+
+tests/test_n8n_workflow.py::test_brand_config_node PASSED
+tests/test_n8n_workflow.py::test_approval_gate_node_accepts_threshold_equality PASSED
+tests/test_n8n_workflow.py::test_compose_final_node PASSED
+tests/test_n8n_workflow.py::test_format_csv_node_preserves_special_characters PASSED
+tests/test_n8n_workflow.py::test_manual_trigger_node PASSED
+tests/test_n8n_workflow.py::test_microservice_node PASSED
+tests/test_n8n_workflow.py::test_slack_review_node PASSED
+tests/test_n8n_workflow.py::test_slack_error_alert_node PASSED
+tests/test_n8n_workflow.py::test_linkedin_node_without_credentials PASSED
+tests/test_n8n_workflow.py::test_log_fields_nodes[Log Fields LinkedIn-Compose Final-linkedin_live-ok] PASSED
+tests/test_n8n_workflow.py::test_log_fields_nodes[Log Fields Slack-Compose Final-slack_review-ok] PASSED
+tests/test_n8n_workflow.py::test_log_fields_nodes[Log Fields Error-Brand Config-error-{"status":503}] PASSED
+tests/test_n8n_workflow.py::test_csv_file_nodes PASSED
+tests/test_n8n_workflow.py::test_end_to_end_workflow[dry-run] PASSED
+tests/test_n8n_workflow.py::test_end_to_end_workflow[low-confidence] PASSED
+tests/test_n8n_workflow.py::test_end_to_end_workflow[linkedin-route] PASSED
+tests/test_n8n_workflow.py::test_end_to_end_workflow[upstream-error] PASSED
+tests/test_microservice.py::test_health PASSED
+tests/test_microservice.py::test_linkedin_requires_brand PASSED
+tests/test_microservice.py::test_live_generation_requires_api_key PASSED
+tests/test_microservice.py::test_linkedin_mock_pipeline PASSED
+tests/test_microservice.py::test_forbidden_topic_caps_confidence PASSED
+tests/test_n8n_workflow.py::test_schedule_trigger_runs_published_workflow PASSED
+
+Scheduled test run (published copy with a three-second cron interval)
+n8n execution record: {"id": 1, "mode": "trigger", "status": "success", "startedAt": "2026-12-04 23:49:03.036", "stoppedAt": "2026-12-04 23:49:03.505"}
+Appended CSV row: {"timestamp": "2026-12-05T05:19:03.383+05:30", "route": "slack_review", "status": "ok", "confidence": "0.82", "dry_run": "true", "model": "mock"}
+
+Workflow tests used the mock LLM and local delivery endpoints.
+The native LinkedIn node was tested for its missing-credential error.
+Live LLM attempt: OpenAI returned HTTP 401 because the API key was invalidated.

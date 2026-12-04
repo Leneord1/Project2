@@ -2,22 +2,16 @@
 
 from __future__ import annotations
 
-import os
-
 import pytest
 from fastapi.testclient import TestClient
 
-# Force mock mode before importing the app module.
-os.environ["MOCK_LLM"] = "true"
-os.environ.pop("OPENAI_API_KEY", None)
-
-from main import app  # noqa: E402
+from main import app
 
 
 @pytest.fixture()
 def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     """Build TestClient with mock LLM enabled."""
-    monkeypatch.setenv("MOCK_LLM", "true")
+    monkeypatch.setattr("main.MOCK_LLM", True)
     return TestClient(app)
 
 
@@ -36,6 +30,17 @@ def test_linkedin_requires_brand(client: TestClient) -> None:
     assert response.status_code == 400
     body = response.json()
     assert body["error"]["code"] == "validation_error"
+
+
+def test_live_generation_requires_api_key(client, monkeypatch):
+    monkeypatch.setattr("main.MOCK_LLM", False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    response = client.post("/linkedin", json={"brand": {"name": "FinEdge Mumbai"}})
+    assert response.status_code == 500
+    assert response.json()["error"] == {
+        "code": "config_error",
+        "message": "OPENAI_API_KEY is not set.",
+    }
 
 
 def test_linkedin_mock_pipeline(client: TestClient) -> None:

@@ -261,15 +261,19 @@ microservice/.venv/bin/python -m pytest -q tests/test_microservice.py
 4. With `MOCK_LLM=false` and blank API key, expect HTTP 500 `config_error`.
 5. Optional helper: `microservice/.venv/bin/python scripts/e2e_dry_run_sim.py` writes gate/log artifacts under `docs/screenshots/`.
 
+For live LLM evidence, configure a valid `OPENAI_API_KEY` in `microservice/.env` and run `python scripts/capture_live_llm_evidence.py` with the project virtual environment active. It runs the sample request against FastAPI with mock mode disabled and writes `docs/screenshots/live_llm_generation.json` after a successful response. The sample makes real OpenAI calls and can incur API charges.
+
 ### 8.2 Individual nodes
 
-Automated tests run Brand Config, Compose Final, Approval Gate, and Format CSV Row in isolation. They check typed configuration, draft and hashtag formatting, approval at the confidence threshold, and CSV handling of quotes, commas, and newlines.
+Automated node checks cover both triggers, brand configuration, the microservice request, draft formatting, approval routing, Slack review and error messages, route-specific log fields, and CSV formatting and file append. The LinkedIn node is executed without credentials to verify its error output. The LinkedIn delivery route is exercised with a local HTTP receiver.
 
 For interactive inspection, use **Execute Node** in order: Brand Config, AutoGen Microservice, Compose Final, Approval Gate, Slack Review. Inspect output after each.
 
 ### 8.3 Full workflow
 
 Automated tests execute the exported workflow from the Manual Trigger through CSV logging. They cover a Slack dry run, low-confidence review, the LinkedIn route with a local delivery stub, and upstream failure with retries and a Slack alert. Each test checks delivery routing and the appended CSV row.
+
+The schedule test checks the exported weekday 9 a.m. Asia/Kolkata configuration, then publishes a temporary copy with a three-second interval. It waits for n8n to record a successful trigger execution and verifies the Slack request and CSV log.
 
 Use **Execute Workflow** with the Manual Trigger to run locally. Publish the workflow in n8n to enable the weekday schedule when you are ready.
 
