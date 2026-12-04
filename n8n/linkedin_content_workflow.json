@@ -22,6 +22,17 @@
       ]
     },
     {
+      "parameters": {},
+      "id": "94f78bf8-ff40-4ef8-b957-77de2e3a724f",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        520
+      ]
+    },
+    {
       "parameters": {
         "mode": "manual",
         "assignments": {
@@ -127,7 +138,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ brand: { name: $json.brandName, voice: $json.voice, tone: $json.tone, forbidden_topics: $json.forbiddenTopics, cta_style: $json.ctaStyle }, context: { topic_hints: $json.topicHints, audience: $json.audience, campaign: $json.campaign, product_focus: $json.productFocus }, options: { idea_count: $json.ideaCount, min_confidence: $json.minConfidence } }) }}",
         "options": {
-          "timeout": 90000
+          "timeout": 200000
         }
       },
       "id": "70952f81-f33d-5add-9011-ff923224c32b",
@@ -269,12 +280,7 @@
         1200,
         100
       ],
-      "credentials": {
-        "linkedInOAuth2Api": {
-          "id": "REPLACE",
-          "name": "LinkedIn account"
-        }
-      }
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -293,7 +299,8 @@
       "position": [
         1200,
         300
-      ]
+      ],
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -312,7 +319,8 @@
       "position": [
         720,
         520
-      ]
+      ],
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -334,7 +342,7 @@
             {
               "id": "de4c648b-8ce0-5088-bf28-3d0f3e4f37b9",
               "name": "status",
-              "value": "ok",
+              "value": "={{ $json.error ? 'delivery_error: ' + JSON.stringify($json.error) : 'ok' }}",
               "type": "string"
             },
             {
@@ -401,7 +409,7 @@
             {
               "id": "de4c648b-8ce0-5088-bf28-3d0f3e4f37b9",
               "name": "status",
-              "value": "ok",
+              "value": "={{ $json.error ? 'delivery_error: ' + JSON.stringify($json.error) : 'ok' }}",
               "type": "string"
             },
             {
@@ -517,18 +525,42 @@
     },
     {
       "parameters": {
-        "operation": "csv",
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f53545d8-ae42-4b23-bf09-635e9447bee7",
+              "name": "csvRow",
+              "value": "={{ [$json.timestamp, $json.route, $json.status, $json.confidence, $json.min_confidence, $json.dry_run, $json.model, $json.draft].map(value => '\"' + String(value ?? '').replaceAll('\"', '\"\"') + '\"').join(',') + '\\r\\n' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fda895c4-d68a-443c-8752-9a6bd436f61e",
+      "name": "Format CSV Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "csvRow",
         "options": {
-          "headerRow": false,
           "fileName": "linkedin_run_log.csv"
         }
       },
       "id": "076edd1c-8814-5d1b-9837-6d04f328b98e",
-      "name": "Format Log Row",
+      "name": "Convert Log Row to File",
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.1,
       "position": [
-        1680,
+        1920,
         300
       ]
     },
@@ -546,7 +578,7 @@
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1.1,
       "position": [
-        1920,
+        2160,
         300
       ]
     }
@@ -653,7 +685,7 @@
       "main": [
         [
           {
-            "node": "Format Log Row",
+            "node": "Format CSV Row",
             "type": "main",
             "index": 0
           }
@@ -664,7 +696,7 @@
       "main": [
         [
           {
-            "node": "Format Log Row",
+            "node": "Format CSV Row",
             "type": "main",
             "index": 0
           }
@@ -675,18 +707,40 @@
       "main": [
         [
           {
-            "node": "Format Log Row",
+            "node": "Format CSV Row",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Format Log Row": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Brand Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Log Row to File": {
       "main": [
         [
           {
             "node": "Append Log File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format CSV Row": {
+      "main": [
+        [
+          {
+            "node": "Convert Log Row to File",
             "type": "main",
             "index": 0
           }

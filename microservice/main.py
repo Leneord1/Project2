@@ -278,7 +278,7 @@ def find_forbidden(draft: str, forbidden_topics: List[str]) -> List[str]:
 
 
 def mock_pipeline(req: LinkedInRequest) -> Tuple[List[str], str, List[str], float, str]:
-    """Deterministic AutoGen-style output for Ubuntu smoke tests without OpenAI."""
+    """Deterministic AutoGen-style output for local smoke tests."""
     hints = req.context.topic_hints or ["digital payments"]
     ideas = [
         f"How {req.brand.name} helps SMEs adopt {hint}"

@@ -2,7 +2,7 @@
 
 ## 1. Design Decisions
 
-**Sequential agents, not full AutoGen.** Four prompts run in one request. Roles stay separate. Deployment stays simple on Ubuntu. Trade-off: no agent debate or tool use.
+**Sequential agents.** Four prompts run in one request, with a separate role for each prompt. This keeps the Windows deployment simple and skips agent debate and tool use.
 
 **Critic agent owns confidence.** Separate scoring avoids self-grading bias. Temperature is low for stable scores.
 
@@ -16,7 +16,7 @@
 
 **CSV log.** No external credentials needed. Every route writes one row, including errors.
 
-**Ubuntu as canonical runtime.** Course environment uses Node.js, n8n, and FastAPI on Ubuntu. HTTP node targets `http://127.0.0.1:8000/linkedin`.
+**Windows runtime.** Node.js, n8n, and FastAPI run directly on Windows. The HTTP node targets `http://127.0.0.1:8000/linkedin`.
 
 ## 2. Challenges
 
@@ -24,7 +24,7 @@
 - Confidence scores drift by model and prompt. Threshold needs tuning from logged runs.
 - LinkedIn OAuth needs developer app approval. Live path stays prepared but untested until credentials exist.
 - Set node cannot avoid expressions entirely. Hashtag join uses one small expression.
-- Slack webhook must be replaced in Brand Config before dry-run E2E succeeds.
+- Slack requires a configured incoming webhook. Local validation used a loopback HTTP receiver.
 
 ## 3. Trade-offs
 
@@ -36,19 +36,9 @@
 | CSV log | Zero setup | No querying, no concurrency safety |
 | No service auth | Faster build | Must stay on private network |
 
-## 4. Validation evidence (Ubuntu / WSL)
+## 4. Windows validation
 
-- `GET /health` returned `ok` with `mock_llm: true` during smoke runs.
-- `POST /linkedin` returned ideas, draft, confidence, hashtags, meta.
-- Invalid body `{}` returned HTTP 400 `validation_error`.
-- `scripts/e2e_dry_run_sim.py` confirmed Approval Gate dry-run routes to `slack_review`, low confidence routes to Slack, and live mode routes to `linkedin_live`.
-- Artifacts: `docs/screenshots/health.json`, `linkedin_response.json`, `approval_gate_dry_run.json`, `linkedin_run_log.csv`.
-- n8n workflow JSON parses cleanly. Import on the course VM after `n8n start`, then replace Slack webhook and capture UI screenshots.
-
-## 5. Next Steps
-
-- Add Slack approve button that triggers LinkedIn post.
-- Add API key header on `/linkedin`.
-- Store history in a database.
-- Add brand-voice examples to prompts.
-- Capture n8n canvas and Slack webhook PNGs on the graded Ubuntu VM.
+- The Windows virtual environment passed all four API tests, covering health, request validation, mock response structure, and the forbidden-topic confidence cap.
+- HTTP smoke checks captured `/health` and `/linkedin` responses with deterministic mock output.
+- The n8n CSV converter emitted a BOM per record and omitted the trailing line break. The workflow now escapes CSV fields and writes each record as UTF-8 text terminated by CRLF.
+- See [Windows run evidence](screenshots/README.md) for the workflow executions and screenshots.

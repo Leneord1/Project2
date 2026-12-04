@@ -2,7 +2,7 @@
 
 FinEdge Mumbai course-end project. n8n workflow plus FastAPI AutoGen-style microservice.
 
-**Status:** Microservice and n8n workflow delivered. Ubuntu/WSL smoke tests passed with `MOCK_LLM=true`. Set a real `OPENAI_API_KEY` for live LLM runs; import workflow on the course VM for Slack/LinkedIn UI screenshots.
+Run the FastAPI service and n8n directly on Windows with PowerShell. 
 
 ## 1. Introduction
 
@@ -18,7 +18,6 @@ In scope: `/linkedin` endpoint, n8n workflow, Slack dry run, LinkedIn live path,
 | API | Application Programming Interface |
 | CTA | Call to action |
 | LLM | Large language model |
-| VM | Virtual machine |
 
 ## 2. Architecture
 
@@ -27,6 +26,7 @@ Fig. 1. Workflow data flow.
 ```mermaid
 flowchart LR
   schedule[Schedule Trigger] --> brand[Brand Config]
+  manual[Manual Trigger] --> brand
   brand --> http[AutoGen Microservice]
   http -->|success| compose[Compose Final]
   http -->|error| errslack[Slack Error Alert]
@@ -61,6 +61,7 @@ TABLE II. Workflow nodes
 | Node | Type | Role |
 |------|------|------|
 | Schedule Trigger | Schedule | Weekdays 09:00 IST |
+| Manual Trigger | Manual | Start an on-demand run from the editor |
 | Brand Config | Set | Brand, context, `dryRun`, `minConfidence`, Slack URL |
 | AutoGen Microservice | HTTP Request | POST `/linkedin`; retry twice; error output |
 | Compose Final | Set | Join draft and hashtags |
@@ -69,7 +70,8 @@ TABLE II. Workflow nodes
 | Slack Review | HTTP Request | Webhook message (false branch) |
 | Slack Error Alert | HTTP Request | Failure notice |
 | Log Fields (3 nodes) | Set | One row per run: route, status |
-| Format Log Row | Convert to File | CSV row |
+| Format CSV Row | Set | Escape values and terminate the CSV record |
+| Convert Log Row to File | Convert to File | Encode the record as UTF-8 |
 | Append Log File | Read/Write Files | Append `linkedin_run_log.csv` |
 
 ## 3. Repository Layout
@@ -97,57 +99,50 @@ TABLE III. Microservice configuration
 | `OPENAI_API_KEY` | none (required unless mock) | OpenAI credential |
 | `OPENAI_MODEL` | `gpt-4o-mini` | Model name |
 | `OPENAI_TIMEOUT_SECONDS` | `45` | Per-call timeout |
-| `MOCK_LLM` | `false` | Deterministic agents for Ubuntu smoke tests |
+| `MOCK_LLM` | `false` | Deterministic agents for local smoke tests |
 
 Copy `.env.example` to `.env`. Never commit `.env`. For grader demos without billing, set `MOCK_LLM=true`.
 
-## 5. Ubuntu Setup (Canonical)
+## 5. Windows Setup
 
-Prerequisites: Ubuntu VM or WSL2 Ubuntu. Python 3.10+, Node.js 20+.
+Prerequisites are Windows PowerShell, Python 3.13, and Node.js 24 with npm. Run commands from the project root.
 
-Automated option:
-
-```bash
-chmod +x scripts/setup_ubuntu.sh
-./scripts/setup_ubuntu.sh
-# edit microservice/.env and set OPENAI_API_KEY
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_windows.ps1
 ```
 
-Manual steps:
+The script creates the virtual environment, installs Python dependencies and n8n if needed, and creates the local configuration if it is missing.
 
-```bash
-sudo apt update && sudo apt install -y python3-venv python3-pip curl
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt install -y nodejs
-sudo npm install -g n8n
+Start FastAPI in one PowerShell window. Mock mode lets you test with no credentials.
 
-cd microservice
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env && nano .env
-nohup uvicorn main:app --host 0.0.0.0 --port 8000 > uvicorn.log 2>&1 &
-
-n8n start
+```powershell
+$env:MOCK_LLM = 'true'
+.\microservice\.venv\Scripts\python.exe -m uvicorn main:app --app-dir microservice --host 127.0.0.1 --port 8000
 ```
 
-Keep the HTTP node URL at `http://127.0.0.1:8000/linkedin`. For remote browser access over plain HTTP, set `N8N_SECURE_COOKIE=false` before `n8n start`.
+To use OpenAI, add your key to microservice/.env, remove the PowerShell mock override with Remove-Item Env:MOCK_LLM, and restart FastAPI with MOCK_LLM=false in the env file.
+
+Start n8n in a second PowerShell window.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start_n8n.ps1
+```
+
+Open http://localhost:5678 and create a local owner account if prompted. The workflow reaches FastAPI at http://127.0.0.1:8000/linkedin. Run `npm.cmd run lint` from the project root to compile the Python sources and validate the workflow JSON.
 
 ## 6. Microservice API
 
 ### 6.1 Health check
-```bash
-curl http://127.0.0.1:8000/health
+```powershell
+curl.exe http://127.0.0.1:8000/health
 ```
 ```json
 {"status": "ok", "model": "gpt-4o-mini", "openai_key_configured": true}
 ```
 
 ### 6.2 Generate post
-```bash
-cd microservice
-curl -X POST http://127.0.0.1:8000/linkedin \
-  -H "Content-Type: application/json" \
-  -d @sample_request.json
+```powershell
+curl.exe -X POST http://127.0.0.1:8000/linkedin -H "Content-Type: application/json" --data-binary "@microservice/sample_request.json"
 ```
 
 Expected response shape (values vary per run):
@@ -189,28 +184,31 @@ Body format: `{"error": {"code": "...", "message": "...", "details": [...]}}`.
 1. Open n8n. Choose **Workflows**, then **Import from File**. Select `n8n/linkedin_content_workflow.json`. Or paste raw JSON onto the canvas.
 2. Open **Brand Config**. Set `slackWebhookUrl`. Adjust brand fields. Keep `dryRun` true until LinkedIn works.
 3. Create Slack webhook: Slack app, **Incoming Webhooks**, activate, add to channel, copy URL.
-4. Create log header once. File path is relative to the n8n working directory:
-   ```
-   timestamp,route,status,confidence,min_confidence,dry_run,model,draft
-   ```
-   Save as `linkedin_run_log.csv`. If n8n blocks file access, set `N8N_RESTRICT_FILE_ACCESS_TO` to the log folder and use an absolute path in **Append Log File**.
-5. LinkedIn (live mode only): create LinkedIn developer app. Add products *Share on LinkedIn* and *Sign In with LinkedIn using OpenID Connect*. Set redirect URL `http://localhost:5678/rest/oauth2-credential/callback`. Create n8n LinkedIn OAuth2 credential. Put member ID in **LinkedIn Post** `person`.
+4. The Windows launcher initializes the CSV header and grants n8n file access to the project directory. Open the root-level CSV in Excel or import it with `Import-Csv .\linkedin_run_log.csv`.
+5. LinkedIn (live mode only): create LinkedIn developer app. Add products *Share on LinkedIn* and *Sign In with LinkedIn using OpenID Connect*. Use the OAuth callback URL shown by n8n when registering the LinkedIn app. On this local setup it is typically `http://localhost:5678/rest/oauth2-credential/callback`. Create n8n LinkedIn OAuth2 credential. Put member ID in **LinkedIn Post** `person`.
 6. Set `dryRun` false only after a successful Slack dry run.
 
-## 8. Testing Procedure (Ubuntu)
+## 8. Testing Procedure (Windows)
 
 ### 8.1 Microservice
+
+```powershell
+.\microservice\.venv\Scripts\python.exe -m pytest -q
+```
+
 1. `GET /health` returns `ok` (includes `mock_llm` flag).
 2. `POST /linkedin` with `sample_request.json` returns all five fields.
 3. Send `{}`. Expect HTTP 400.
 4. With `MOCK_LLM=false` and blank API key, expect HTTP 500 `config_error`.
-5. Optional helper: `microservice/.venv/bin/python scripts/e2e_dry_run_sim.py` writes gate/log artifacts under `docs/screenshots/`.
+5. Optional helper: `.\microservice\.venv\Scripts\python.exe .\scripts\e2e_dry_run_sim.py` writes gate/log artifacts under `docs/screenshots/`.
 
 ### 8.2 Individual nodes
 Use **Execute Node** in order: Brand Config, AutoGen Microservice, Compose Final, Approval Gate, Slack Review. Inspect output after each.
 
 ### 8.3 Full workflow
-1. Dry run: `dryRun` true. Expect Slack message and CSV row with route `slack_review`.
+Use **Execute Workflow** with the Manual Trigger to run locally. Publish the workflow in n8n to enable the weekday schedule when you are ready.
+
+1. Dry run: `dryRun` true. Expect Slack message and CSV row with route `slack_review`. Delivery failures appear in the status column.
 2. Low confidence: set `minConfidence` to 0.99. Expect Slack route.
 3. Failure: stop uvicorn. Expect Slack alert and row with route `error`.
 4. Live: `dryRun` false, `minConfidence` 0.7. Expect LinkedIn post and route `linkedin_live`.
@@ -218,15 +216,7 @@ Use **Execute Node** in order: Brand Config, AutoGen Microservice, Compose Final
 ### 8.4 Threshold tuning
 Review the CSV after several runs. Raise `minConfidence` if weak drafts reach LinkedIn. Lower it if good drafts always need review.
 
-## 9. Screenshots to Capture
 
-Save in `docs/screenshots/` from the Ubuntu environment.
-
-1. `curl` health and `/linkedin` output.
-2. n8n canvas with all nodes.
-3. Execute Node output for AutoGen Microservice.
-4. Slack message from dry run.
-5. CSV log with three route types.
 
 ## 10. Debugging Notes
 
@@ -237,7 +227,7 @@ TABLE V. Common failures
 | HTTP node `ECONNREFUSED` | Service down or wrong host | Start uvicorn. Check URL. |
 | HTTP node timeout | Slow model | Raise node timeout and `OPENAI_TIMEOUT_SECONDS`. |
 | 400 from service | Body shape wrong | Compare with `sample_request.json`. |
-| 502 `upstream_llm_error` | Bad key, quota, network | Check key and billing. Read `uvicorn.log`. |
+| 502 `upstream_llm_error` | Bad key, quota, network | Check key and billing. Check the FastAPI PowerShell window. |
 | Slack node fails | Placeholder webhook | Set real URL. |
 | Gate always goes to Slack | `dryRun` true or low score | Check Compose Final output. |
 | CSV not written | File access blocked | See Section 7, step 4. |

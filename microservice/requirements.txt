@@ -1,4 +1,6 @@
-fastapi>=0.110
+fastapi==0.165.0
+# FastAPI 0.165.0 uses the OpenTelemetry 1.45 logging API.
+opentelemetry-api<1.46
 uvicorn[standard]>=0.29
 openai>=1.30
 pydantic>=2.6

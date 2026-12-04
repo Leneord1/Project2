@@ -1,0 +1,9 @@
+{
+  "timestamp": "2026-12-05T02:29:58.644+05:30",
+  "route": "slack_review",
+  "dry_run": true,
+  "model": "mock",
+  "confidence": 0.82,
+  "slack_acknowledgment": "ok",
+  "linkedin_post_executed": false
+}

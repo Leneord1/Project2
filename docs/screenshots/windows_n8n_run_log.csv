@@ -1,0 +1,23 @@
+timestamp,route,status,confidence,min_confidence,dry_run,model,draft
+"2026-12-05T01:48:42.144+05:30","slack_review","ok","0.82","0.7","true","mock","India's payments landscape is moving in real time.
+
+At FinEdge Mumbai, we see teams win when security and speed ship together. Focus this week: UPI growth. Build controls that customers can trust without slowing settlement.
+
+Soft invitation to share views in the comments.
+
+#Fintech #DigitalPayments #IndiaFinance #SME"
+"2026-12-05T01:49:10.424+05:30","slack_review","ok","0.82","0.99","false","mock","India's payments landscape is moving in real time.
+
+At FinEdge Mumbai, we see teams win when security and speed ship together. Focus this week: UPI growth. Build controls that customers can trust without slowing settlement.
+
+Soft invitation to share views in the comments.
+
+#Fintech #DigitalPayments #IndiaFinance #SME"
+"2026-12-05T01:49:49.145+05:30","linkedin_live","ok","0.82","0.7","false","mock","India's payments landscape is moving in real time.
+
+At FinEdge Mumbai, we see teams win when security and speed ship together. Focus this week: UPI growth. Build controls that customers can trust without slowing settlement.
+
+Soft invitation to share views in the comments.
+
+#Fintech #DigitalPayments #IndiaFinance #SME"
+"2026-12-05T01:50:26.852+05:30","error","{""message"":""503 - \""<!DOCTYPE HTML>\\n<html lang=\\\""en\\\"">\\n    <head>\\n        <meta charset=\\\""utf-8\\\"">\\n        <title>Error response</title>\\n    </head>\\n    <body>\\n        <h1>Error response</h1>\\n        <p>Error code: 503</p>\\n        <p>Message: Service Unavailable.</p>\\n        <p>Error code explanation: 503 - The server cannot process the request due to a high load.</p>\\n    </body>\\n</html>\\n\"""",""name"":""AxiosError"",""stack"":""AxiosError: Request failed with status code 503\n    at settle (C:\\Users\\Sanka\\AppData\\Roaming\\npm\\node_modules\\n8n\\node_modules\\@n8n\\backend-network\\node_modules\\axios\\dist\\node\\axios.cjs:2530:12)\n    at RedirectableRequest.handleResponse (C:\\Users\\Sanka\\AppData\\Roaming\\npm\\node_modules\\n8n\\node_modules\\@n8n\\backend-network\\node_modules\\axios\\dist\\node\\axios.cjs:4731:9)\n    at RedirectableRequest.emit (node:events:520:35)\n    at RedirectableRequest._processResponse (C:\\Users\\Sanka\\AppData\\Roaming\\npm\\node_modules\\n8n\\node_modules\\follow-redirects\\index.js:433:10)\n    at ClientRequest.RedirectableRequest._onNativeResponse (C:\\Users\\Sanka\\AppData\\Roaming\\npm\\node_modules\\n8n\\node_modules\\follow-redirects\\index.js:109:12)\n    at Object.onceWrapper (node:events:623:26)\n    at ClientRequest.emit (node:events:508:28)\n    at HTTPParser.parserOnIncomingClient (node:_http_client:772:27)\n    at HTTPParser.parserOnHeadersComplete (node:_http_common:117:17)\n    at Socket.socketOnData (node:_http_client:614:22)\n    at Axios.request (C:\\Users\\Sanka\\AppData\\Roaming\\npm\\node_modules\\n8n\\node_modules\\@n8n\\backend-network\\node_modules\\axios\\dist\\node\\axios.cjs:6308:43)\n    at processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at requestWithResponseLimit (C:\\Users\\Sanka\\AppData\\Roaming\\npm\\node_modules\\n8n\\node_modules\\@n8n\\backend-network\\src\\http\\axios\\invoke.ts:52:10)\n    at invokeWithChallengeAuth (C:\\Users\\Sanka\\AppData\\Roaming\\npm\\node_modules\\n8n\\node_modules\\@n8n\\backend-network\\src\\http\\axios\\invoke.ts:30:10)\n    at invokeAxios (C:\\Users\\Sanka\\AppData\\Roaming\\npm\\node_modules\\n8n\\node_modules\\@n8n\\backend-network\\src\\http\\axios\\invoke.ts:10:10)\n    at sendLegacyRequest (C:\\Users\\Sanka\\AppData\\Roaming\\npm\\node_modules\\n8n\\node_modules\\@n8n\\backend-network\\src\\http\\legacy-request.ts:101:6)\n    at executeLegacyRequest (C:\\Users\\Sanka\\AppData\\Roaming\\npm\\node_modules\\n8n\\node_modules\\@n8n\\backend-network\\src\\http\\legacy-request.ts:56:10)\n    at Object.requestLegacy (C:\\Users\\Sanka\\AppData\\Roaming\\npm\\node_modules\\n8n\\node_modules\\@n8n\\backend-network\\src\\http\\outbound-http.ts:228:13)\n    at proxyRequestToAxios (C:\\Users\\Sanka\\AppData\\Roaming\\npm\\node_modules\\n8n\\node_modules\\n8n-core\\src\\execution-engine\\node-execution-context\\utils\\request-helpers\\legacy-request-adapter.ts:28:9)\n    at Object.request (C:\\Users\\Sanka\\AppData\\Roaming\\npm\\node_modules\\n8n\\node_modules\\n8n-core\\src\\execution-engine\\node-execution-context\\utils\\request-helpers\\factory.ts:179:11)"",""code"":""ERR_BAD_RESPONSE"",""status"":503}","","0.7","true","",""
