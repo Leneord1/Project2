@@ -2,7 +2,7 @@
 
 FinEdge Mumbai course-end project. n8n workflow plus FastAPI AutoGen-style microservice.
 
-Run the FastAPI service and n8n directly on Windows with PowerShell. 
+Run FastAPI and n8n on an Ubuntu VM. PowerShell launchers are also available for Windows development.
 
 ## 1. Introduction
 
@@ -103,7 +103,43 @@ TABLE III. Microservice configuration
 
 Copy `.env.example` to `.env`. Never commit `.env`. For grader demos without billing, set `MOCK_LLM=true`.
 
-## 5. Windows Setup
+## 5. Ubuntu VM Setup
+
+Use Ubuntu 24.04 LTS with Node.js 24 and npm already installed for your VM user. See the [n8n npm installation guide](https://docs.n8n.io/hosting/installation/npm/). Copy or clone the project to the VM, then run these commands from the project root.
+
+```bash
+sudo apt update
+sudo apt install -y python3 python3-venv curl build-essential
+node --version
+bash scripts/setup_ubuntu.sh
+```
+
+Setup installs Python dependencies in `microservice/.venv` and pins n8n to 2.48.7 in the project's `.n8n` directory. It creates `microservice/.env` if missing.
+
+Start FastAPI in one VM terminal.
+
+```bash
+MOCK_LLM=true microservice/.venv/bin/python -m uvicorn main:app \
+  --app-dir microservice --host 127.0.0.1 --port 8000
+```
+
+For live OpenAI calls, set `OPENAI_API_KEY` and `MOCK_LLM=false` in `microservice/.env`, then restart FastAPI without the inline `MOCK_LLM=true` override.
+
+Start n8n in a second VM terminal.
+
+```bash
+bash scripts/start_n8n.sh
+```
+
+Open `http://localhost:5678` in a browser inside the VM. For a headless VM, run the following from your workstation, substituting the VM login and address. Then open the same URL on your workstation.
+
+```bash
+ssh -N -L 5678:127.0.0.1:5678 vm-user@vm-address
+```
+
+Create a local n8n owner account if prompted. The imported workflow calls FastAPI over the VM's loopback interface at `http://127.0.0.1:8000/linkedin`.
+
+### 5.1 Windows development
 
 Prerequisites are Windows PowerShell, Python 3.13, and Node.js 24 with npm. Run commands from the project root.
 
@@ -128,21 +164,22 @@ Start n8n in a second PowerShell window.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start_n8n.ps1
 ```
 
-Open http://localhost:5678 and create a local owner account if prompted. The workflow reaches FastAPI at http://127.0.0.1:8000/linkedin. Run `npm.cmd run lint` from the project root to compile the Python sources and validate the workflow JSON.
+Open http://localhost:5678 and create a local owner account if prompted.
 
 ## 6. Microservice API
 
 ### 6.1 Health check
-```powershell
-curl.exe http://127.0.0.1:8000/health
+```bash
+curl -i http://127.0.0.1:8000/health
 ```
 ```json
-{"status": "ok", "model": "gpt-4o-mini", "openai_key_configured": true}
+{"status": "ok", "model": "gpt-4o-mini", "openai_key_configured": false, "mock_llm": true}
 ```
 
 ### 6.2 Generate post
-```powershell
-curl.exe -X POST http://127.0.0.1:8000/linkedin -H "Content-Type: application/json" --data-binary "@microservice/sample_request.json"
+```bash
+curl -i http://127.0.0.1:8000/linkedin -H "Content-Type: application/json" \
+  --data-binary "@microservice/sample_request.json"
 ```
 
 Expected response shape (values vary per run):
@@ -184,23 +221,27 @@ Body format: `{"error": {"code": "...", "message": "...", "details": [...]}}`.
 1. Open n8n. Choose **Workflows**, then **Import from File**. Select `n8n/linkedin_content_workflow.json`. Or paste raw JSON onto the canvas.
 2. Open **Brand Config**. Set `slackWebhookUrl`. Adjust brand fields. Keep `dryRun` true until LinkedIn works.
 3. Create Slack webhook: Slack app, **Incoming Webhooks**, activate, add to channel, copy URL.
-4. The Windows launcher initializes the CSV header and grants n8n file access to the project directory. Open the root-level CSV in Excel or import it with `Import-Csv .\linkedin_run_log.csv`.
+4. The launcher initializes the CSV header and grants n8n file access to the project directory. Open the root-level `linkedin_run_log.csv` to inspect the run history.
 5. LinkedIn (live mode only): create LinkedIn developer app. Add products *Share on LinkedIn* and *Sign In with LinkedIn using OpenID Connect*. Use the OAuth callback URL shown by n8n when registering the LinkedIn app. On this local setup it is typically `http://localhost:5678/rest/oauth2-credential/callback`. Create n8n LinkedIn OAuth2 credential. Put member ID in **LinkedIn Post** `person`.
 6. Set `dryRun` false only after a successful Slack dry run.
 
-## 8. Testing Procedure (Windows)
+## 8. Testing Procedure
 
 ### 8.1 Microservice
 
-```powershell
-.\microservice\.venv\Scripts\python.exe -m pytest -q
+With FastAPI running in mock mode, open a third VM terminal in the project root. The smoke test records the actual curl status codes and response bodies from the VM.
+
+```bash
+set -o pipefail
+bash scripts/smoke_test_ubuntu.sh | tee docs/screenshots/ubuntu_curl_output.txt
+microservice/.venv/bin/python -m pytest -q
 ```
 
 1. `GET /health` returns `ok` (includes `mock_llm` flag).
 2. `POST /linkedin` with `sample_request.json` returns all five fields.
 3. Send `{}`. Expect HTTP 400.
 4. With `MOCK_LLM=false` and blank API key, expect HTTP 500 `config_error`.
-5. Optional helper: `.\microservice\.venv\Scripts\python.exe .\scripts\e2e_dry_run_sim.py` writes gate/log artifacts under `docs/screenshots/`.
+5. Optional helper: `microservice/.venv/bin/python scripts/e2e_dry_run_sim.py` writes gate/log artifacts under `docs/screenshots/`.
 
 ### 8.2 Individual nodes
 Use **Execute Node** in order: Brand Config, AutoGen Microservice, Compose Final, Approval Gate, Slack Review. Inspect output after each.
@@ -227,7 +268,7 @@ TABLE V. Common failures
 | HTTP node `ECONNREFUSED` | Service down or wrong host | Start uvicorn. Check URL. |
 | HTTP node timeout | Slow model | Raise node timeout and `OPENAI_TIMEOUT_SECONDS`. |
 | 400 from service | Body shape wrong | Compare with `sample_request.json`. |
-| 502 `upstream_llm_error` | Bad key, quota, network | Check key and billing. Check the FastAPI PowerShell window. |
+| 502 `upstream_llm_error` | Bad key, quota, network | Check key and billing. Check the FastAPI terminal. |
 | Slack node fails | Placeholder webhook | Set real URL. |
 | Gate always goes to Slack | `dryRun` true or low score | Check Compose Final output. |
 | CSV not written | File access blocked | See Section 7, step 4. |
