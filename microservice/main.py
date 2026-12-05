@@ -1,10 +1,4 @@
-"""
-TODO:
-- Add API key auth on /linkedin before public exposure.
-- Add per-client rate limiting.
-- Replace sequential prompts with full AutoGen group chat.
-- Move run history from n8n CSV to a database.
-"""
+
 import json
 import logging
 import os
